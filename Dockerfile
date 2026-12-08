@@ -18,6 +18,9 @@ COPY backend/alembic ./alembic
 COPY deploy/railway ./deploy/railway
 COPY --from=frontend /workspace/frontend/dist /app/static
 RUN useradd --create-home paperplane
+USER paperplane
+RUN nginx -t -c /app/deploy/railway/nginx.conf
+USER root
 ENV PYTHONUNBUFFERED=1 PORT=8080 SECURE_COOKIES=true UPLOAD_DIR=/app/persistent/uploads AI_KEY_FILE=/app/persistent/ai.key
 EXPOSE 8080
 CMD ["python", "deploy/railway/start.py"]

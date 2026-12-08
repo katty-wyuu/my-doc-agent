@@ -1,5 +1,11 @@
 # Railway 实现记录
 
+最终镜像启动回归也通过：`docker run --rm --user paperplane --mount type=bind,source=/Users/shuangyuzuoxiaolan/Documents/my-doc-agent/tests/integration/railway_nginx_smoke.py,target=/test.py,readonly my-doc-agent:railway-nginx-fix python /test.py` 验证旧故障、新配置检查、普通用户启动、实际生产 index.html 返回 HTTP 200；不连接数据库。完整应用后端与线上端到端仍待验证。
+
+本次最终构建：`docker build -t my-doc-agent:railway-nginx-fix .` 已成功，包含前端 TypeScript/Vite 生产构建、后端 wheel 安装和普通用户 nginx -t。`docker build -f tests/integration/railway-nginx.Dockerfile -t my-doc-agent:nginx-check .` 及 `docker run --rm my-doc-agent:nginx-check` 已成功。新增脚本 Ruff 格式化与检查通过，git diff --check 通过。随后重复 Ruff 检查曾被环境以137结束，pytest 两次因本地依赖读取长时间无进展而主动中断，未得到新单元结果；本次 Python 业务无变更，主要回归证据为实际容器测试。上述证据更新后以本段为准；线上应用健康与真实 DB 迁移仍待新部署。
+
+2026-12-09 Nginx 权限修复：补齐 fastcgi/uwsgi/scgi_temp_path 至 /tmp/paperplane-*，原 client/proxy 路径保持。Dockerfile 增加 paperplane 身份的构建期 nginx -t，之后恢复 root 执行原入口以准备卷。新增 tests/integration/railway_nginx_smoke.py 与独立测试镜像 railway-nginx.Dockerfile：普通用户复现旧配置 /var/lib/nginx/fastcgi Permission denied，再检查新配置、实际启动、HTTP 200 和全部五类目录可写。已在同源 Python slim + Debian Nginx 容器实际通过。测试无数据库，无模型调用；HTML 夹具不代表完整应用 E2E。完整镜像构建仍进行中；前端生产构建已通过。Vitest/业务 Playwright 无新增业务改动不重复，线上验收待部署。常规 pytest 曾卡在本地 pytest_asyncio 包元数据读取并中断，未将其记为通过。
+
 已新增根Dockerfile、deploy/railway启动脚本、运行配置校验、Nginx与Supervisor配置；上传/主密钥使用同一个明确持久卷。标准数据库URL转换为asyncpg；强制HTTPS origin、Secure Cookie、正确卷和8080端口；迁移失败拒绝启动。部署步骤见deploy/railway/README.md。
 
 2026-12-08实际验证：运行配置pytest19项通过（0.02s）；Ruff检查通过，格式化部署Python及测试；git diff --check通过。Docker build实际尝试，Docker Desktop无法解析registry-1.docker.io，Node/Python基础镜像未能下载，因此镜像构建、Nginx实际运行与线上端到端均待验证。无业务逻辑变动，未重跑此前27项后端/5项Vitest/6项Playwright，不将此前通过当成本次部署验收。

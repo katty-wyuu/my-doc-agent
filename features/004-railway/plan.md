@@ -1,5 +1,7 @@
 # Railway 方案
 
+Nginx 启动故障修复：现有配置仅覆盖 client/proxy 临时目录，发行包启用的 FastCGI/uWSGI/SCGI 模块仍使用 /var/lib/nginx 默认目录。补齐三类 temp_path 到 /tmp/paperplane-*，保持 UID、代理、TLS、持久卷与业务接口不变。先补用例，再改配置；优先通过现有 Docker 环境以非 root 运行 nginx -t 及启动/HTTP 验证，同时增加镜像构建期同用户 nginx -t 保护。无法取得镜像时如实记录阻塞。回退配置提交即可，无数据迁移；前端与模型测试不适用。
+
 启动故障补充：切换 UID 不会切换 HOME，asyncpg 因继承 /root 而无法检查默认 TLS 证书路径。启动时从系统账户读取 pw_dir、pw_name，统一设置 HOME/USER/LOGNAME，供迁移、Nginx 检查及 Supervisor 子进程继承。保留 SSL、非 root 身份和全部业务配置。单元测试验证真实子进程的 Path.home()，并验证启动入口在迁移和 Supervisor 启动前设置环境；不修改数据库或权限边界。回退仅还原入口代码。
 
 现有 Compose 分离部署保持原样。新增独立 Railway 多阶段 Dockerfile：Node 构建静态页，Python 安装后端，Nginx 提供静态文件并转发127.0.0.1:8000，Supervisor管理两进程；前后端同一个Web服务，另接PostgreSQL。这样避免跨服务代理和Cookie跨域，保持现有模块化单体技术栈。

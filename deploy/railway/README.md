@@ -33,6 +33,15 @@ Web 服务 Networking 中生成 Railway 公网域名，Target Port为8080。将�
 
 ## 5. 验收与维护
 
+Nginx 五类临时目录均固定到 `/tmp/paperplane-*`，镜像构建与运行启动均以应用用户检查配置。独立复现旧权限错误并验证修复（无数据库连接）：
+
+```sh
+docker build -f tests/integration/railway-nginx.Dockerfile -t my-doc-agent:nginx-check .
+docker run --rm my-doc-agent:nginx-check
+```
+
+该检查使用 HTML 测试页面验证 HTTP，不替代完整应用及数据库的线上验收。
+
 部署成功后用HTTPS打开页面：注册独立测试账号，创建/编辑文档并刷新验证保存；上传小图片；设置测试用模型密钥并确认隐藏保存；创建/撤销分享；重启服务验证文档、图片及账号配置保留。真实模型连接测试可能收费，需要用户自行触发，不作为自动化回归。
 
 备份分别覆盖PostgreSQL、上传目录及加密主密钥。不要删除持久卷。改域名需要同步APP_ORIGIN。回退使用上一提交重新部署，保留DB和卷，不降级数据库。Railway账号状态、费用和资源实际部署须以控制台为准；本地镜像构建不等于线上验收。
