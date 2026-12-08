@@ -42,6 +42,8 @@ docker run --rm my-doc-agent:nginx-check
 
 该检查使用 HTML 测试页面验证 HTTP，不替代完整应用及数据库的线上验收。
 
+运行日志：Nginx 使用 `error_log stderr` 继承 Supervisor 日志描述符，避免普通用户重开 root 管道；Nginx 请求日志关闭，后端访问日志保留。Supervisor 主进程显式以 root 准备/管理子进程，后端及 Nginx 仍以 paperplane 运行。完整链路测试脚本为 `tests/integration/railway_supervisor_smoke.py`，需在最终镜像内以 root 运行，并传入隔离 PostgreSQL 与 tmpfs `/app/persistent`（及对应测试环境变量），不要连接生产库。
+
 部署成功后用HTTPS打开页面：注册独立测试账号，创建/编辑文档并刷新验证保存；上传小图片；设置测试用模型密钥并确认隐藏保存；创建/撤销分享；重启服务验证文档、图片及账号配置保留。真实模型连接测试可能收费，需要用户自行触发，不作为自动化回归。
 
 备份分别覆盖PostgreSQL、上传目录及加密主密钥。不要删除持久卷。改域名需要同步APP_ORIGIN。回退使用上一提交重新部署，保留DB和卷，不降级数据库。Railway账号状态、费用和资源实际部署须以控制台为准；本地镜像构建不等于线上验收。

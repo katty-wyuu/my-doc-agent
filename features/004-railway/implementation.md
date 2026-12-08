@@ -1,5 +1,7 @@
 # Railway 实现记录
 
+2026-12-09 Supervisor 日志修复：Nginx 改用特殊值 error_log stderr，避免重新打开 root Supervisor 的管道；access_log off 取消重复请求日志，保留后端访问输出；Supervisor 显式 user=root，两业务程序仍 user=paperplane。完整镜像 my-doc-agent:railway-log-fix 构建成功。新增 railway_supervisor_smoke.py 在最终镜像以 root 运行，临时 PostgreSQL16 网络及 tmpfs 数据/应用卷隔离生产：复现旧 stderr/stdout 两种权限错误，确认新配置通过、真实入口迁移成功、两程序 RUNNING 且 UID 为 paperplane、静态页与经代理的 SELECT 1 健康检查均 HTTP200、停止进程完成。无真实模型或生产数据访问。Ruff 格式化/检查通过，首次 diff 检查遇到本地 mmap Operation canceled，随后重跑通过。前端 Vitest/业务 E2E 无业务变化不重复，本次完整容器健康检查不代替线上注册、保存、分享等验收。
+
 最终镜像启动回归也通过：`docker run --rm --user paperplane --mount type=bind,source=/Users/shuangyuzuoxiaolan/Documents/my-doc-agent/tests/integration/railway_nginx_smoke.py,target=/test.py,readonly my-doc-agent:railway-nginx-fix python /test.py` 验证旧故障、新配置检查、普通用户启动、实际生产 index.html 返回 HTTP 200；不连接数据库。完整应用后端与线上端到端仍待验证。
 
 本次最终构建：`docker build -t my-doc-agent:railway-nginx-fix .` 已成功，包含前端 TypeScript/Vite 生产构建、后端 wheel 安装和普通用户 nginx -t。`docker build -f tests/integration/railway-nginx.Dockerfile -t my-doc-agent:nginx-check .` 及 `docker run --rm my-doc-agent:nginx-check` 已成功。新增脚本 Ruff 格式化与检查通过，git diff --check 通过。随后重复 Ruff 检查曾被环境以137结束，pytest 两次因本地依赖读取长时间无进展而主动中断，未得到新单元结果；本次 Python 业务无变更，主要回归证据为实际容器测试。上述证据更新后以本段为准；线上应用健康与真实 DB 迁移仍待新部署。

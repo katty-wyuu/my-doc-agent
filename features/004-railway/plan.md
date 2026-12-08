@@ -1,5 +1,7 @@
 # Railway 方案
 
+Supervisor 日志故障修复：直接普通用户启动测试未覆盖 root Supervisor 建立管道后 setuid 的行为。本次使用 Nginx 的 error_log stderr 特殊值继承已打开的描述符；关闭会重新打开 /dev/stdout 的 Nginx access_log，保留后端访问日志。Supervisor 显式 user=root，两个 program 继续 user=paperplane。无业务接口、权限、数据库结构或持久卷变化。增加完整启动入口集成脚本，在临时 PostgreSQL/临时卷验证迁移、Supervisor 两进程 RUNNING、HTTP 静态页与代理健康、运行 UID 和日志无 FATAL；另用 root 管道 + 非root 子进程复现旧配置并验证修复。先编写用例再改配置；回退提交即可，不能通过放宽 /dev 权限处理。前端 Vitest 无变更不适用。
+
 Nginx 启动故障修复：现有配置仅覆盖 client/proxy 临时目录，发行包启用的 FastCGI/uWSGI/SCGI 模块仍使用 /var/lib/nginx 默认目录。补齐三类 temp_path 到 /tmp/paperplane-*，保持 UID、代理、TLS、持久卷与业务接口不变。先补用例，再改配置；优先通过现有 Docker 环境以非 root 运行 nginx -t 及启动/HTTP 验证，同时增加镜像构建期同用户 nginx -t 保护。无法取得镜像时如实记录阻塞。回退配置提交即可，无数据迁移；前端与模型测试不适用。
 
 启动故障补充：切换 UID 不会切换 HOME，asyncpg 因继承 /root 而无法检查默认 TLS 证书路径。启动时从系统账户读取 pw_dir、pw_name，统一设置 HOME/USER/LOGNAME，供迁移、Nginx 检查及 Supervisor 子进程继承。保留 SSL、非 root 身份和全部业务配置。单元测试验证真实子进程的 Path.home()，并验证启动入口在迁移和 Supervisor 启动前设置环境；不修改数据库或权限边界。回退仅还原入口代码。
