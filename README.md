@@ -78,6 +78,8 @@ cd backend
 
 ## 容器运行
 
+Railway 云部署使用仓库根目录的 Dockerfile，配置与操作步骤见 [Railway 部署说明](deploy/railway/README.md)。需单独 PostgreSQL、挂载 `/app/persistent` 的持久卷及 HTTPS 域名。现有 Compose 继续使用各自 Dockerfile。
+
 ```sh
 docker compose config --quiet
 docker compose up --build -d

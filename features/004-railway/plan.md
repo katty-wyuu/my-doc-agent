@@ -1,0 +1,13 @@
+# Railway 方案
+
+现有 Compose 分离部署保持原样。新增独立 Railway 多阶段 Dockerfile：Node 构建静态页，Python 安装后端，Nginx 提供静态文件并转发127.0.0.1:8000，Supervisor管理两进程；前后端同一个Web服务，另接PostgreSQL。这样避免跨服务代理和Cookie跨域，保持现有模块化单体技术栈。
+
+Railway自动识别根Dockerfile；新增根Dockerfile仅供Railway，Compose仍显式使用既有文件。部署设置健康检查/api/health，目标端口8080，单副本。HTTPS由Railway边缘终止，APP_ORIGIN必须精确HTTPS域名，Secure Cookie启用。代理只信任同容器Nginx；数据库URL统一转换为postgresql+asyncpg。迁移在启动脚本运行，失败立即退出；不使用pre-deploy读取持久卷。
+
+挂载/app/persistent，目录包含uploads和ai.key。启动必须确认RAILWAY_VOLUME_MOUNT_PATH精确匹配；mkdir后只调整这两个明确目录的所属，不递归修改或清空文件。容器root仅负责目录和Supervisor，业务与Nginx以paperplane用户运行。主密钥不打印。URL和凭据不作为构建参数。
+
+不创建可能弃用的railway.toml；通过根Dockerfile及Railway控制台配置。可行性风险：Docker镜像源网络、Railway账号与预算尚缺；构建/运行须实际验证。默认新库，不移动本地数据。费用和授权是上线前用户决策，不能隐含创建付费资源。
+
+实施顺序：用例→部署文件/入口校验→单元/静态/构建验证→自审/上传→用户授权Railway→线上验收。无业务接口或Schema变更，现有Alembic升级head。回退保留数据库和卷，重新部署上一提交；不运行down -v或降级数据库。首次上线为空库。
+
+验证映射见tests/cases/004.md。pytest覆盖URL规范化、Origin与卷校验和环境错误；Vitest/现有端到端为业务回归参考，新增运行环境需线上Playwright验证，不冒用本地通过结果。数据库/上传/密钥分别备份，证据写implementation。未完成线上测试不标完成。

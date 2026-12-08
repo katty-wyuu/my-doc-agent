@@ -12,3 +12,4 @@ backend/build
 **/*.egg-info
 backend/data
 .test-secrets
+.test-uploads
