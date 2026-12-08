@@ -1,0 +1,17 @@
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.env
+uploads/
+test-results/
+.test-uploads/
+playwright-report/
+*.pyc
+.DS_Store
+backend/data/
+.test-secrets/

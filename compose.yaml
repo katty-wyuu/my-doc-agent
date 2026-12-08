@@ -1,0 +1,55 @@
+name: paperplane
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: paperplane
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paperplane}
+      POSTGRES_DB: paperplane
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperplane -d paperplane"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://paperplane:${POSTGRES_PASSWORD:-paperplane}@postgres:5432/paperplane
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      UPLOAD_DIR: /app/uploads
+      AI_ENCRYPTION_KEY: ${AI_ENCRYPTION_KEY:-}
+      AI_KEY_FILE: /app/data/ai.key
+    volumes:
+      - uploads:/app/uploads
+      - ai_secrets:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  uploads:
+  ai_secrets:
