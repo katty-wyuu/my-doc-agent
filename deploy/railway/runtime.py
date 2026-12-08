@@ -3,6 +3,15 @@
 from urllib.parse import urlsplit
 
 
+def application_environment(environment, account) -> dict[str, str]:
+    return {
+        **environment,
+        "HOME": account.pw_dir,
+        "USER": account.pw_name,
+        "LOGNAME": account.pw_name,
+    }
+
+
 def database_url(value: str) -> str:
     for prefix in ("postgres://", "postgresql://", "postgresql+asyncpg://"):
         if value.startswith(prefix):

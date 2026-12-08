@@ -1,5 +1,7 @@
 # Railway 方案
 
+启动故障补充：切换 UID 不会切换 HOME，asyncpg 因继承 /root 而无法检查默认 TLS 证书路径。启动时从系统账户读取 pw_dir、pw_name，统一设置 HOME/USER/LOGNAME，供迁移、Nginx 检查及 Supervisor 子进程继承。保留 SSL、非 root 身份和全部业务配置。单元测试验证真实子进程的 Path.home()，并验证启动入口在迁移和 Supervisor 启动前设置环境；不修改数据库或权限边界。回退仅还原入口代码。
+
 现有 Compose 分离部署保持原样。新增独立 Railway 多阶段 Dockerfile：Node 构建静态页，Python 安装后端，Nginx 提供静态文件并转发127.0.0.1:8000，Supervisor管理两进程；前后端同一个Web服务，另接PostgreSQL。这样避免跨服务代理和Cookie跨域，保持现有模块化单体技术栈。
 
 Railway自动识别根Dockerfile；新增根Dockerfile仅供Railway，Compose仍显式使用既有文件。部署设置健康检查/api/health，目标端口8080，单副本。HTTPS由Railway边缘终止，APP_ORIGIN必须精确HTTPS域名，Secure Cookie启用。代理只信任同容器Nginx；数据库URL统一转换为postgresql+asyncpg。迁移在启动脚本运行，失败立即退出；不使用pre-deploy读取持久卷。

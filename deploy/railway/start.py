@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from runtime import validate
+from runtime import application_environment, validate
 
 try:
     configuration = validate(os.environ)
@@ -14,6 +14,7 @@ except ValueError as error:
 
 os.environ.update(configuration)
 account = pwd.getpwnam("paperplane")
+os.environ.update(application_environment(os.environ, account))
 for directory in (Path("/app/persistent"), Path("/app/persistent/uploads")):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chown(directory, account.pw_uid, account.pw_gid)
